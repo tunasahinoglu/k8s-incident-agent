@@ -1,0 +1,17 @@
+.git/
+.github/
+.venv/
+.env
+.secrets/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+demo-app/
+deploy/
+docs/
+faults/
+scripts/
+tests/
+eval/reports/

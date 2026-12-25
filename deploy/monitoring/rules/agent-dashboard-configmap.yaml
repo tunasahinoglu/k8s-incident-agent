@@ -1,0 +1,115 @@
+# Provisioned into Grafana automatically by the kube-prometheus-stack dashboard sidecar.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: incident-agent-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  incident-agent-dashboard.json: |
+    {
+      "uid": "k8s-incident-agent",
+      "title": "Kubernetes Incident Agent",
+      "tags": ["incident-agent", "llm", "sre"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "15s",
+      "time": { "from": "now-1h", "to": "now" },
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Incidents by Status",
+          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "sum by (status) (incidents_total)",
+              "legendFormat": "{{status}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Total LLM Tokens",
+          "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "sum by (model, direction) (llm_tokens_total)",
+              "legendFormat": "{{model}} ({{direction}})",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Total LLM Cost (USD)",
+          "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": { "unit": "currencyUSD", "decimals": 4 }
+          },
+          "targets": [
+            {
+              "expr": "sum by (model) (llm_cost_usd_total)",
+              "legendFormat": "{{model}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "Time to RCA (p50 / p95)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "s" } },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, sum by (le) (rate(rca_duration_seconds_bucket[15m])))",
+              "legendFormat": "p50",
+              "refId": "A"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(rca_duration_seconds_bucket[15m])))",
+              "legendFormat": "p95",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "bargauge",
+          "title": "Tool Calls by Tool",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "sum by (tool) (tool_calls_total)",
+              "legendFormat": "{{tool}}",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "LLM Token Rate (tokens/min)",
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "sum by (model, direction) (rate(llm_tokens_total[5m])) * 60",
+              "legendFormat": "{{model}} {{direction}}",
+              "refId": "A"
+            }
+          ]
+        }
+      ]
+    }

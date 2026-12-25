@@ -1,0 +1,6 @@
+apiVersion: v2
+name: demo-app
+description: Three small FastAPI services (frontend, orders, payment) used as the incident lab.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

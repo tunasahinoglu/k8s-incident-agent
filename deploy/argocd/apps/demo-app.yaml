@@ -1,0 +1,26 @@
+---
+# __REPO_URL__ is replaced by scripts/deploy.sh with your repo's SSH URL,
+# so forks work without editing this file.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: __REPO_URL__
+    targetRevision: main
+    path: deploy/helm/demo-app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo
+  syncPolicy:
+    # selfHeal is off on purpose: fault scripts change the live cluster with
+    # kubectl and the change must stay until `make reset` syncs from Git again.
+    # Git commits are still deployed automatically, which gives real revisions.
+    automated:
+      prune: true
+      selfHeal: false
+    syncOptions:
+      - CreateNamespace=true

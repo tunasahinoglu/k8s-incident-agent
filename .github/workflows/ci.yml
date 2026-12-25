@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_openai_eval:
+        description: "Run offline eval gate against OpenAI (requires OPENAI_API_KEY repo secret)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - uses: azure/setup-helm@v4
+
+      - name: Install dependencies
+        run: uv sync --frozen --dev
+
+      - name: Lint and type check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy agent api eval
+          bash -n scripts/*.sh faults/*.sh
+          helm lint deploy/helm/demo-app
+
+      - name: Unit tests
+        run: uv run pytest -q
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan git history with gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  eval-openai:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_openai_eval == true }}
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen --dev
+
+      - name: Offline replay eval gate
+        env:
+          LLM_PROVIDER: openai
+          LLM_BASE_URL: https://api.openai.com/v1
+          LLM_MODEL: ${{ vars.EVAL_OPENAI_MODEL || 'gpt-4.1-mini' }}
+          LLM_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LLM_TEMPERATURE: ""
+          LLM_PRICE_INPUT_PER_MTOK: "0.40"
+          LLM_PRICE_OUTPUT_PER_MTOK: "1.60"
+        run: |
+          uv run python -m eval.runner \
+            --mode offline \
+            --scenarios oom-after-deploy,bad-image-tag,bad-config-url,missing-secret,dependency-down \
+            --min-accuracy 0.8
+
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: eval/reports/*.md
+
+  build-images:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: k8s-incident-agent
+            context: .
+            dockerfile: Dockerfile
+          - name: k8s-incident-demo-app
+            context: demo-app
+            dockerfile: demo-app/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:latest
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

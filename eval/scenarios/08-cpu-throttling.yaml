@@ -1,0 +1,22 @@
+id: cpu-throttling
+description: Orders CPU limit tightened to 15m under steady traffic.
+inject: faults/cpu-throttling.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: CPUThrottlingHigh
+  service: orders
+  namespace: demo
+  severity: warning
+  summary: orders is CPU throttled
+  description: Container orders in pod orders-69b4c77f5-w8m2k is throttled in 68% of CPU periods.
+expected:
+  root_cause_category: resource_starvation
+  affected_service: orders
+  must_mention:
+    - CPU
+    - 15m
+  acceptable_actions:
+    - rollback_deployment
+    - patch_resource_limits
+  change_correlated: true

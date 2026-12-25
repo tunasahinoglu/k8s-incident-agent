@@ -1,0 +1,60 @@
+# Images are built locally and loaded into kind (`make deploy`), so they are never pulled.
+image:
+  repository: demo-app
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+# Every fault-related env var is listed explicitly with its healthy value.
+# An ArgoCD sync then restores it after a fault script changed it with kubectl.
+services:
+  frontend:
+    replicas: 1
+    env:
+      APP_VERSION: "0.1.0"
+      ORDERS_URL: http://orders:8000
+      FAULT_LATENCY_MS: "0"
+      FAULT_ERROR_RATE: "0"
+      MEMORY_BALLAST_MB: "0"
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 500m, memory: 160Mi }
+
+  orders:
+    replicas: 1
+    env:
+      APP_VERSION: "0.1.0"
+      PAYMENT_URL: http://payment:8000
+      # Demo-only credentials for a throwaway database inside the local cluster.
+      DB_URL: postgresql://orders:orders-demo@orders-db:5432/orders
+      FAULT_LATENCY_MS: "0"
+      FAULT_ERROR_RATE: "0"
+      MEMORY_BALLAST_MB: "0"
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 500m, memory: 160Mi }
+
+  payment:
+    replicas: 1
+    env:
+      APP_VERSION: "0.1.0"
+      FAULT_LATENCY_MS: "0"
+      FAULT_ERROR_RATE: "0"
+      MEMORY_BALLAST_MB: "0"
+    secretName: payment-secrets
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { cpu: 500m, memory: 128Mi }
+
+paymentSecret:
+  # Placeholder value, not a real key. The service only checks that it exists.
+  apiKey: demo-placeholder-key
+
+ordersDb:
+  image: postgres:16-alpine
+  user: orders
+  password: orders-demo
+  database: orders
+
+loadgen:
+  enabled: true
+  requestsPerSecond: "2"

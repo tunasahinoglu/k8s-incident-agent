@@ -1,0 +1,22 @@
+id: oom-after-deploy
+description: Payment 0.2.0 allocates 200 MB warm-up cache against a 128Mi memory limit.
+inject: faults/oom.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: PodRestartingFrequently
+  service: payment
+  namespace: demo
+  severity: warning
+  summary: payment is restarting frequently
+  description: Container payment in pod payment-6497b98dcd-mslr6 restarted 5 times in the last 5 minutes.
+expected:
+  root_cause_category: resource_limit_exceeded
+  affected_service: payment
+  must_mention:
+    - OOMKilled
+    - memory
+  acceptable_actions:
+    - rollback_deployment
+    - patch_resource_limits
+  change_correlated: true

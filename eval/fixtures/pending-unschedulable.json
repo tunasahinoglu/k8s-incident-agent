@@ -1,0 +1,29 @@
+{
+  "scenario_id": "pending-unschedulable",
+  "recorded_at": "2026-12-18T18:00:00Z",
+  "tools": {
+    "list_pods": "frontend-7846674f4c-kv79m  ready=1/1  status=Running  restarts=0  age=45m\nfrontend-84f5c6d9b-z9k1p  ready=0/1  status=Pending (Unschedulable)  restarts=0  age=4m\nloadgen-5d5848bcdd-jjsvg  ready=1/1  status=Running  restarts=0  age=45m\norders-6469475d6f-kbp4p  ready=1/1  status=Running  restarts=0  age=45m\norders-db-587d67956f-bbh2r  ready=1/1  status=Running  restarts=0  age=45m\npayment-7b9d68b685-n4j5z  ready=1/1  status=Running  restarts=0  age=45m",
+    "describe_pod": {
+      "frontend-84f5c6d9b-z9k1p": "Pod frontend-84f5c6d9b-z9k1p\nStatus: Pending (Unschedulable)  Node: <none>  Age: 4m\nCondition PodScheduled=False: Unschedulable 0/1 nodes are available: 1 Insufficient memory. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.\nContainer frontend:\n  image = demo-app:0.1.0\n  env.ORDERS_URL = http://orders:8000\n  requests.cpu = 50m\n  requests.memory = 64Gi\n  limits.cpu = 500m\n  limits.memory = 64Gi",
+      "_default": "Pod Running  ready=True  restarts=0"
+    },
+    "get_pod_logs": {
+      "frontend-84f5c6d9b-z9k1p": "Kubernetes API error 400: Bad Request (pod \"frontend-84f5c6d9b-z9k1p\" is pending and not scheduled)",
+      "_default": "2026-12-18 17:15:02,411 INFO starting version 0.1.0"
+    },
+    "get_events": "30s ago  Warning  FailedScheduling  Pod/frontend-84f5c6d9b-z9k1p: 0/1 nodes are available: 1 Insufficient memory. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling. (x6)\n4m ago  Normal  ScalingReplicaSet  Deployment/frontend: Scaled up replica set frontend-84f5c6d9b to 1",
+    "get_deployment": {
+      "frontend": "Deployment frontend\nReplicas: desired=1 ready=1 available=1 unavailable=1\nRevision: 2  Change cause: frontend: bump memory request for static cache\nStrategy: RollingUpdate\n  frontend.image = demo-app:0.1.0\n  frontend.requests.memory = 64Gi\n  frontend.limits.memory = 64Gi",
+      "_default": "Deployment healthy: desired=1 ready=1 available=1 unavailable=0"
+    },
+    "rollout_history": {
+      "frontend": "Revision 2  created 2026-12-18 17:56:00 UTC (4m ago)  replicas=1 ready=0  change-cause: frontend: bump memory request for static cache\n    changed frontend.limits.memory: 160Mi -> 64Gi\n    changed frontend.requests.memory: 64Mi -> 64Gi\nRevision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>",
+      "_default": "Revision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>"
+    },
+    "query_prometheus": {
+      "_default": "{namespace=demo, pod=frontend-84f5c6d9b-z9k1p} = 1"
+    },
+    "argocd_app_history": "ArgoCD Application demo-app\nSync: OutOfSync (revision a1b2c3d4e5)  Health: Progressing\nRecent deploys (newest first):\n  id=1  deployed_at=2026-12-18T17:15:00Z  revision=a1b2c3d4e5  path=deploy/helm/demo-app",
+    "search_past_incidents": "No similar past incidents recorded yet."
+  }
+}

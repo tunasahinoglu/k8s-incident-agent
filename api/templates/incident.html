@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Incident {{ incident.id }}{% endblock %}
+{% block content %}
+<p><a href="/incidents">&larr; all incidents</a></p>
+{% include "_incident_body.html" %}
+{% if incident.status not in terminal_statuses %}
+<script>
+(function () {
+  const source = new EventSource("/incidents/{{ incident.id }}/events");
+  source.addEventListener("update", function () {
+    htmx.ajax("GET", "/incidents/{{ incident.id }}/body", {target: "#incident-body", swap: "outerHTML"});
+  });
+  source.addEventListener("done", function () {
+    htmx.ajax("GET", "/incidents/{{ incident.id }}/body", {target: "#incident-body", swap: "outerHTML"});
+    source.close();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

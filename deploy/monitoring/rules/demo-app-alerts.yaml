@@ -1,0 +1,122 @@
+# Alert rules for the demo namespace. Every alert carries a `service` label,
+# which Alertmanager and the agent use to group and deduplicate incidents.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: demo-app-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: demo-app.pods
+      rules:
+        - alert: PodRestartingFrequently
+          expr: |
+            label_replace(
+              sum by (namespace, pod, container) (
+                increase(kube_pod_container_status_restarts_total{namespace="demo"}[5m])
+              ) >= 2,
+              "service", "$1", "container", "(.*)"
+            )
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.service }} is restarting frequently"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} restarted {{ $value | printf \"%.0f\" }} times in the last 5 minutes."
+
+        - alert: PodContainerWaiting
+          expr: |
+            label_replace(
+              max by (namespace, pod, container, reason) (
+                kube_pod_container_status_waiting_reason{
+                  namespace="demo",
+                  reason=~"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError|CreateContainerError"
+                }
+              ) == 1,
+              "service", "$1", "container", "(.*)"
+            )
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.service }} container is stuck in {{ $labels.reason }}"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} has been waiting with reason {{ $labels.reason }} for more than 2 minutes."
+
+        - alert: DeploymentReplicasUnavailable
+          expr: |
+            label_replace(
+              kube_deployment_status_replicas_unavailable{namespace="demo"} > 0,
+              "service", "$1", "deployment", "(.*)"
+            )
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.service }} has unavailable replicas"
+            description: "Deployment {{ $labels.deployment }} has {{ $value }} unavailable replica(s) for more than 3 minutes."
+
+        - alert: PodUnschedulable
+          expr: |
+            label_replace(
+              (max by (namespace, pod) (kube_pod_status_unschedulable{namespace="demo"}) == 1)
+              * on (namespace, pod) group_left (label_app)
+              max by (namespace, pod, label_app) (kube_pod_labels{namespace="demo"}),
+              "service", "$1", "label_app", "(.*)"
+            )
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.service }} pod cannot be scheduled"
+            description: "Pod {{ $labels.pod }} has been unschedulable for more than 2 minutes."
+
+        - alert: CPUThrottlingHigh
+          expr: |
+            label_replace(
+              sum by (namespace, pod, container) (
+                rate(container_cpu_cfs_throttled_periods_total{namespace="demo", container!=""}[5m])
+              )
+              /
+              sum by (namespace, pod, container) (
+                rate(container_cpu_cfs_periods_total{namespace="demo", container!=""}[5m])
+              ) > 0.25,
+              "service", "$1", "container", "(.*)"
+            )
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.service }} is CPU throttled"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} is throttled in {{ $value | humanizePercentage }} of CPU periods."
+
+    - name: demo-app.http
+      rules:
+        - alert: HighErrorRate
+          # The instrumentator groups status codes, so 5xx responses have status="5xx".
+          expr: |
+            (
+              sum by (namespace, service) (rate(http_requests_total{namespace="demo", status=~"5.."}[2m]))
+              /
+              sum by (namespace, service) (rate(http_requests_total{namespace="demo"}[2m]))
+            ) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.service }} returns too many 5xx responses"
+            description: "{{ $value | humanizePercentage }} of requests to {{ $labels.service }} failed with 5xx over the last 2 minutes."
+
+        - alert: HighLatencyP95
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (namespace, service, le) (
+                rate(http_request_duration_highr_seconds_bucket{namespace="demo"}[2m])
+              )
+            ) > 0.5
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.service }} p95 latency is high"
+            description: "p95 latency of {{ $labels.service }} is {{ $value | humanizeDuration }} (threshold 500ms)."

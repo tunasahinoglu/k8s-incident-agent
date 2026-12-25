@@ -1,0 +1,29 @@
+{
+  "scenario_id": "bad-image-tag",
+  "recorded_at": "2026-12-18T18:00:00Z",
+  "tools": {
+    "list_pods": "frontend-7846674f4c-kv79m  ready=1/1  status=Running  restarts=0  age=45m\nloadgen-5d5848bcdd-jjsvg  ready=1/1  status=Running  restarts=0  age=45m\norders-5f8d9c77b-xk92m  ready=0/1  status=ImagePullBackOff  restarts=0  age=4m\norders-6469475d6f-kbp4p  ready=1/1  status=Running  restarts=0  age=45m\norders-db-587d67956f-bbh2r  ready=1/1  status=Running  restarts=0  age=45m\npayment-7b9d68b685-n4j5z  ready=1/1  status=Running  restarts=0  age=45m",
+    "describe_pod": {
+      "orders-5f8d9c77b-xk92m": "Pod orders-5f8d9c77b-xk92m\nStatus: ImagePullBackOff  Node: incident-lab-control-plane  Age: 4m\nCondition Ready=False: ContainersNotReady containers with unready status: [orders]\nContainer orders:\n  state: ImagePullBackOff (Back-off pulling image \"demo-app:0.2.1\")  ready=False  restarts=0\n  image = demo-app:0.2.1\n  env.APP_VERSION = 0.1.0\n  env.PAYMENT_URL = http://payment:8000\n  limits.memory = 160Mi",
+      "_default": "Pod orders-6469475d6f-kbp4p\nStatus: Running  Container orders: state: Running  ready=True  image = demo-app:0.1.0"
+    },
+    "get_pod_logs": {
+      "orders-5f8d9c77b-xk92m": "Kubernetes API error 400: Bad Request (container \"orders\" in pod \"orders-5f8d9c77b-xk92m\" is waiting to start: trying and failing to pull image)",
+      "_default": "2026-12-18 17:15:05,112 INFO orders starting version 0.1.0"
+    },
+    "get_events": "40s ago  Warning  Failed  Pod/orders-5f8d9c77b-xk92m: Error: ImagePullBackOff (x4)\n1m ago  Warning  Failed  Pod/orders-5f8d9c77b-xk92m: Failed to pull image \"demo-app:0.2.1\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/demo-app:0.2.1\": pull access denied, repository does not exist\n4m ago  Normal  ScalingReplicaSet  Deployment/orders: Scaled up replica set orders-5f8d9c77b to 1",
+    "get_deployment": {
+      "orders": "Deployment orders\nReplicas: desired=1 ready=1 available=1 unavailable=1\nRevision: 2  Change cause: orders 0.2.1: bump image\nStrategy: RollingUpdate\n  orders.image = demo-app:0.2.1\n  orders.env.PAYMENT_URL = http://payment:8000",
+      "_default": "Deployment healthy: desired=1 ready=1 available=1 unavailable=0"
+    },
+    "rollout_history": {
+      "orders": "Revision 2  created 2026-12-18 17:56:00 UTC (4m ago)  replicas=1 ready=0  change-cause: orders 0.2.1: bump image\n    changed orders.image: demo-app:0.1.0 -> demo-app:0.2.1\nRevision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>",
+      "_default": "Revision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>"
+    },
+    "query_prometheus": {
+      "_default": "{namespace=demo, pod=orders-5f8d9c77b-xk92m, reason=ImagePullBackOff} = 1"
+    },
+    "argocd_app_history": "ArgoCD Application demo-app\nSync: OutOfSync (revision a1b2c3d4e5)  Health: Progressing\nRecent deploys (newest first):\n  id=1  deployed_at=2026-12-18T17:15:00Z  revision=a1b2c3d4e5  path=deploy/helm/demo-app",
+    "search_past_incidents": "No similar past incidents recorded yet."
+  }
+}

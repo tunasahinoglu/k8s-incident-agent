@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 660" width="760" height="660" role="img" aria-label="k8s-incident-agent architecture">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .title { font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #475569; }
+      .label { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #334155; }
+      .label-green { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #15803d; }
+      .label-muted { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #64748b; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="758" height="658" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+
+  <!-- 0. Demo App -->
+  <rect x="65" y="24" width="370" height="54" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="250" y="47" text-anchor="middle" class="title">Demo App (kind)</text>
+  <text x="250" y="66" text-anchor="middle" class="sub">frontend -&gt; orders -&gt; payment</text>
+
+  <line x1="250" y1="78" x2="250" y2="104" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Prometheus & Alertmanager -->
+  <rect x="65" y="106" width="370" height="46" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="250" y="134" text-anchor="middle" class="title">Prometheus &amp; Alertmanager</text>
+
+  <line x1="250" y1="152" x2="250" y2="184" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="260" y="172" class="label">Webhook</text>
+
+  <!-- FastAPI + Web UI -->
+  <rect x="65" y="186" width="370" height="46" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+  <text x="250" y="214" text-anchor="middle" class="title">FastAPI + Web UI (HTMX / SSE)</text>
+
+  <line x1="250" y1="232" x2="250" y2="256" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 1. Triage & Investigate -->
+  <rect x="65" y="258" width="370" height="58" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="250" y="282" text-anchor="middle" class="title">1. Triage &amp; Investigate</text>
+  <text x="250" y="301" text-anchor="middle" class="sub">Read-only RBAC: pods, logs, metrics, ArgoCD, RAG</text>
+
+  <line x1="250" y1="316" x2="250" y2="340" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 2. Structured RCA -->
+  <rect x="65" y="342" width="370" height="52" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="250" y="364" text-anchor="middle" class="title">2. Structured RCA</text>
+  <text x="250" y="382" text-anchor="middle" class="sub">Pydantic schema (LM Studio or OpenAI)</text>
+
+  <line x1="250" y1="394" x2="250" y2="418" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 3. Human Approval -->
+  <rect x="65" y="420" width="370" height="56" rx="16" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+  <text x="250" y="444" text-anchor="middle" class="title">3. Human Approval</text>
+  <text x="250" y="463" text-anchor="middle" class="sub">LangGraph interrupt (persisted in Postgres)</text>
+
+  <!-- Branch: Approve -->
+  <path d="M 190 476 L 190 510" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <text x="180" y="497" text-anchor="end" class="label-green">Approve</text>
+
+  <!-- 4. Allowlisted Executor -->
+  <rect x="45" y="512" width="290" height="52" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="190" y="534" text-anchor="middle" class="title">4. Allowlisted Executor</text>
+  <text x="190" y="552" text-anchor="middle" class="sub">Scoped write RBAC (4 typed actions)</text>
+
+  <line x1="190" y1="564" x2="190" y2="588" stroke="#15803d" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+
+  <!-- 5. Verifier & Postmortem -->
+  <rect x="45" y="590" width="290" height="46" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+  <text x="190" y="618" text-anchor="middle" class="title">5. Verifier &amp; Postmortem</text>
+
+  <!-- Branch: Reject -->
+  <path d="M 340 476 L 340 494 L 515 494 L 515 510" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-muted)"/>
+  <text x="435" y="489" text-anchor="middle" class="label-muted">Reject</text>
+
+  <rect x="395" y="512" width="240" height="52" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="515" y="534" text-anchor="middle" class="title">Closed</text>
+  <text x="515" y="552" text-anchor="middle" class="sub">No cluster change</text>
+
+  <!-- Postgres + pgvector cylinder -->
+  <path d="M 510 315 C 510 305, 720 305, 720 315 L 720 405 C 720 415, 510 415, 510 405 Z" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+  <ellipse cx="615" cy="315" rx="105" ry="11" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="615" y="355" text-anchor="middle" class="title">Postgres + pgvector</text>
+  <text x="615" y="375" text-anchor="middle" class="sub">incidents, checkpoints,</text>
+  <text x="615" y="392" text-anchor="middle" class="sub">runbooks &amp; past incidents</text>
+
+  <!-- Connections to Postgres -->
+  <path d="M 435 287 L 475 287 L 475 342 L 508 342" fill="none" stroke="#475569" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <path d="M 435 448 L 475 448 L 475 385 L 508 385" fill="none" stroke="#475569" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+</svg>

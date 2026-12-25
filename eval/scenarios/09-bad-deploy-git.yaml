@@ -1,0 +1,21 @@
+id: bad-deploy-git
+description: Git commit deployed by ArgoCD changed PAYMENT_URL in values.yaml to payment-v2.
+inject: faults/bad-deploy-git.sh
+reset: faults/reset.sh
+requires_git_push: true
+alert:
+  name: HighErrorRate
+  service: orders
+  namespace: demo
+  severity: critical
+  summary: orders returns too many 5xx responses
+  description: 100% of requests to orders failed with 5xx over the last 2 minutes.
+expected:
+  root_cause_category: misconfiguration
+  affected_service: orders
+  must_mention:
+    - PAYMENT_URL
+    - payment-v2
+  acceptable_actions:
+    - rollback_deployment
+  change_correlated: true

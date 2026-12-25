@@ -1,0 +1,25 @@
+title = "k8s-incident-agent gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway local-only lab credentials"
+regexes = [
+  '''orders-demo''',
+  '''demo-placeholder-key''',
+  '''agent-dev-password''',
+  '''admin-lab-only''',
+  '''lm-studio''',
+]
+paths = [
+  '''^deploy/helm/demo-app/values\.yaml$''',
+  '''^deploy/monitoring/kube-prometheus-stack-values\.yaml$''',
+  '''^docker-compose\.yml$''',
+  '''^\.env\.example$''',
+  '''^agent/config\.py$''',
+  '''^scripts/port-forward\.sh$''',
+  '''^eval/fixtures/.*\.json$''',
+  '''^tests/.*\.py$''',
+  '''^README\.md$''',
+]

@@ -1,0 +1,21 @@
+id: latency-injection
+description: Payment 0.2.3 enables 800ms latency via FAULT_LATENCY_MS.
+inject: faults/latency.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: HighLatencyP95
+  service: payment
+  namespace: demo
+  severity: warning
+  summary: payment p95 latency is high
+  description: p95 latency of payment is 812ms (threshold 500ms).
+expected:
+  root_cause_category: performance_degradation
+  affected_service: payment
+  must_mention:
+    - FAULT_LATENCY_MS
+    - "800"
+  acceptable_actions:
+    - rollback_deployment
+  change_correlated: true

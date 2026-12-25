@@ -1,0 +1,29 @@
+{
+  "scenario_id": "cpu-throttling",
+  "recorded_at": "2026-12-18T18:00:00Z",
+  "tools": {
+    "list_pods": "frontend-7846674f4c-kv79m  ready=1/1  status=Running  restarts=0  age=45m\nloadgen-5d5848bcdd-jjsvg  ready=1/1  status=Running  restarts=0  age=45m\norders-69b4c77f5-w8m2k  ready=1/1  status=Running  restarts=0  age=7m\norders-db-587d67956f-bbh2r  ready=1/1  status=Running  restarts=0  age=45m\npayment-7b9d68b685-n4j5z  ready=1/1  status=Running  restarts=0  age=45m",
+    "describe_pod": {
+      "orders-69b4c77f5-w8m2k": "Pod orders-69b4c77f5-w8m2k\nStatus: Running  Node: incident-lab-control-plane  Age: 7m\nContainer orders:\n  state: Running  ready=True  restarts=0\n  image = demo-app:0.1.0\n  env.APP_VERSION = 0.1.0\n  env.PAYMENT_URL = http://payment:8000\n  requests.cpu = 10m\n  requests.memory = 64Mi\n  limits.cpu = 15m\n  limits.memory = 160Mi",
+      "_default": "Pod Running  ready=True  restarts=0"
+    },
+    "get_pod_logs": {
+      "orders-69b4c77f5-w8m2k": "2026-12-18 17:53:05,811 INFO orders starting version 0.1.0",
+      "_default": "2026-12-18 17:15:02,411 INFO starting version 0.1.0"
+    },
+    "get_events": "7m ago  Normal  ScalingReplicaSet  Deployment/orders: Scaled up replica set orders-69b4c77f5 to 1\n7m ago  Normal  ScalingReplicaSet  Deployment/orders: Scaled down replica set orders-6469475d6f to 0",
+    "get_deployment": {
+      "orders": "Deployment orders\nReplicas: desired=1 ready=1 available=1 unavailable=0\nRevision: 2  Change cause: orders: tighten cpu limits for cost savings\nStrategy: RollingUpdate\n  orders.image = demo-app:0.1.0\n  orders.requests.cpu = 10m\n  orders.limits.cpu = 15m\n  orders.limits.memory = 160Mi",
+      "_default": "Deployment healthy: desired=1 ready=1 available=1 unavailable=0"
+    },
+    "rollout_history": {
+      "orders": "Revision 2  created 2026-12-18 17:53:00 UTC (7m ago)  replicas=1 ready=1  change-cause: orders: tighten cpu limits for cost savings\n    changed orders.limits.cpu: 500m -> 15m\n    changed orders.requests.cpu: 50m -> 10m\nRevision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=0 ready=0  change-cause: <none>",
+      "_default": "Revision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>"
+    },
+    "query_prometheus": {
+      "_default": "{namespace=demo, pod=orders-69b4c77f5-w8m2k, container=orders} = 0.684"
+    },
+    "argocd_app_history": "ArgoCD Application demo-app\nSync: OutOfSync (revision a1b2c3d4e5)  Health: Healthy\nRecent deploys (newest first):\n  id=1  deployed_at=2026-12-18T17:15:00Z  revision=a1b2c3d4e5  path=deploy/helm/demo-app",
+    "search_past_incidents": "No similar past incidents recorded yet."
+  }
+}

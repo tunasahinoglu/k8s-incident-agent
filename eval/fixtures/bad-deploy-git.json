@@ -1,0 +1,29 @@
+{
+  "scenario_id": "bad-deploy-git",
+  "recorded_at": "2026-12-18T18:00:00Z",
+  "tools": {
+    "list_pods": "frontend-7846674f4c-kv79m  ready=1/1  status=Running  restarts=0  age=45m\nloadgen-5d5848bcdd-jjsvg  ready=1/1  status=Running  restarts=0  age=45m\norders-84d2a19c6-h3r4t  ready=1/1  status=Running  restarts=0  age=3m\norders-db-587d67956f-bbh2r  ready=1/1  status=Running  restarts=0  age=45m\npayment-7b9d68b685-n4j5z  ready=1/1  status=Running  restarts=0  age=45m",
+    "describe_pod": {
+      "orders-84d2a19c6-h3r4t": "Pod orders-84d2a19c6-h3r4t\nStatus: Running  Node: incident-lab-control-plane  Age: 3m\nContainer orders:\n  state: Running  ready=True  restarts=0\n  image = demo-app:0.1.0\n  env.APP_VERSION = 0.1.0\n  env.PAYMENT_URL = http://payment-v2:8000",
+      "_default": "Pod Running  ready=True  restarts=0"
+    },
+    "get_pod_logs": {
+      "orders-84d2a19c6-h3r4t": "2026-12-18 17:57:10,004 INFO orders starting version 0.1.0\n2026-12-18 17:58:12,301 ERROR orders payment call to http://payment-v2:8000 failed: [Errno -2] Name or service not known",
+      "_default": "2026-12-18 17:15:02,411 INFO starting version 0.1.0"
+    },
+    "get_events": "3m ago  Normal  ScalingReplicaSet  Deployment/orders: Scaled up replica set orders-84d2a19c6 to 1\n3m ago  Normal  ScalingReplicaSet  Deployment/orders: Scaled down replica set orders-6469475d6f to 0",
+    "get_deployment": {
+      "orders": "Deployment orders\nReplicas: desired=1 ready=1 available=1 unavailable=0\nRevision: 2  Change cause: <none>\nStrategy: RollingUpdate\n  orders.image = demo-app:0.1.0\n  orders.env.PAYMENT_URL = http://payment-v2:8000",
+      "_default": "Deployment healthy: desired=1 ready=1 available=1 unavailable=0"
+    },
+    "rollout_history": {
+      "orders": "Revision 2  created 2026-12-18 17:57:05 UTC (3m ago)  replicas=1 ready=1  change-cause: <none>\n    changed orders.env.PAYMENT_URL: http://payment:8000 -> http://payment-v2:8000\nRevision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=0 ready=0  change-cause: <none>",
+      "_default": "Revision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>"
+    },
+    "query_prometheus": {
+      "_default": "{service=orders} = 1\n{service=frontend} = 1\n{service=payment} = 0"
+    },
+    "argocd_app_history": "ArgoCD Application demo-app\nSync: Synced (revision f9e8d7c6b5)  Health: Healthy\nLast operation: Succeeded at 2026-12-18T17:57:05Z - successfully synced (all tasks run)\nRecent deploys (newest first):\n  id=2  deployed_at=2026-12-18T17:57:05Z  revision=f9e8d7c6b5  path=deploy/helm/demo-app\n  id=1  deployed_at=2026-12-18T17:15:00Z  revision=a1b2c3d4e5  path=deploy/helm/demo-app",
+    "search_past_incidents": "No similar past incidents recorded yet."
+  }
+}

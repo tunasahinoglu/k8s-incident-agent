@@ -1,0 +1,62 @@
+# Small throwaway Postgres for the orders service. Data lives in an emptyDir
+# on purpose: the lab never needs to keep orders across restarts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-db
+  labels:
+    app: orders-db
+    app.kubernetes.io/part-of: demo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders-db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: orders-db
+        app.kubernetes.io/part-of: demo-app
+    spec:
+      containers:
+        - name: orders-db
+          image: {{ .Values.ordersDb.image }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: {{ .Values.ordersDb.user | quote }}
+            - name: POSTGRES_PASSWORD
+              value: {{ .Values.ordersDb.password | quote }}
+            - name: POSTGRES_DB
+              value: {{ .Values.ordersDb.database | quote }}
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", {{ .Values.ordersDb.user | quote }}]
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 192Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-db
+  labels:
+    app: orders-db
+spec:
+  selector:
+    app: orders-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

@@ -1,0 +1,161 @@
+<div id="incident-body">
+  <h1>
+    #{{ incident.id }} {{ incident.alertname }}
+    <span class="badge {{ incident.status }}">{{ incident.status }}</span>
+  </h1>
+
+  <section class="card">
+    <p><strong>{{ incident.alert.summary }}</strong></p>
+    <p class="muted">{{ incident.alert.description }}</p>
+    <dl>
+      <dt>Service</dt><dd>{{ incident.service }}</dd>
+      <dt>Severity</dt><dd>{{ incident.severity }}</dd>
+      <dt>Started</dt><dd>{{ incident.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</dd>
+      <dt>Time to RCA</dt><dd>{{ incident.rca_seconds | seconds }}</dd>
+      <dt>Model</dt><dd>{{ incident.provider }} / {{ incident.model }}</dd>
+      <dt>Usage</dt>
+      <dd>{{ incident.iterations }} iterations, {{ incident.prompt_tokens }} prompt + {{ incident.completion_tokens }} completion tokens, ${{ "%.4f" | format(incident.cost_usd) }}</dd>
+    </dl>
+  </section>
+
+  {% if incident.triage %}
+  <section class="card">
+    <h2>Triage</h2>
+    <dl>
+      <dt>Problem type</dt><dd><code>{{ incident.triage.problem_type }}</code></dd>
+      <dt>Target service</dt><dd><code>{{ incident.triage.target_service }}</code></dd>
+      <dt>Initial focus</dt><dd>{{ incident.triage.initial_focus }}</dd>
+    </dl>
+  </section>
+  {% endif %}
+
+  {% if incident.status == "failed" and incident.error %}
+  <section class="card error">
+    <h2>Incident failed / escalated</h2>
+    <pre>{{ incident.error }}</pre>
+  </section>
+  {% endif %}
+
+  {% if incident.rca %}
+  {% set rca = incident.rca %}
+  <section class="card">
+    <h2>Root cause analysis</h2>
+    <p>
+      <span class="badge category">{{ rca.root_cause_category }}</span>
+      <span class="badge confidence-{{ rca.confidence }}">confidence: {{ rca.confidence }}</span>
+    </p>
+    <p><strong>{{ rca.summary }}</strong></p>
+    <p>{{ rca.root_cause_explanation }}</p>
+
+    <h3>Evidence</h3>
+    <ul>
+      {% for item in rca.evidence %}
+      <li>{{ item.observation }}{% if item.tool_call %} <a href="#call-{{ item.tool_call }}">[call {{ item.tool_call }}]</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+
+    <h3>Suspected change</h3>
+    <p>{{ rca.suspected_change or "None found." }}</p>
+
+    <h3>Blast radius</h3>
+    <p>{{ rca.blast_radius }}</p>
+
+    <h3>Recommended actions</h3>
+    {% for action in rca.recommended_actions %}
+    <div class="action-box">
+      <div>
+        <code>{{ action.action }}</code>
+        {% if action.deployment %} on <code>{{ action.deployment }}</code>{% endif %}
+        {% if action.replicas %} (replicas={{ action.replicas }}){% endif %}
+        {% if action.memory_limit %} (memory={{ action.memory_limit }}){% endif %}
+        {% if action.cpu_limit %} (cpu={{ action.cpu_limit }}){% endif %}
+        {% if action.revision %} (revision={{ action.revision }}){% endif %}
+      </div>
+      <p class="muted">{{ action.reason }}</p>
+      {% if incident.status == "awaiting_approval" and action.action in executable_actions and action.deployment %}
+      <form method="post" action="/incidents/{{ incident.id }}/approve" class="decision-form">
+        <input type="hidden" name="action_index" value="{{ loop.index0 }}">
+        <input type="text" name="comment" placeholder="Optional approval note">
+        <button type="submit" class="btn approve">Approve &amp; execute</button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="muted">No actions recommended.</p>
+    {% endfor %}
+
+    {% if incident.status == "awaiting_approval" %}
+    <form method="post" action="/incidents/{{ incident.id }}/reject" class="decision-form reject-row">
+      <input type="text" name="comment" placeholder="Optional reason for rejecting">
+      <button type="submit" class="btn reject">Reject remediation</button>
+    </form>
+    {% endif %}
+
+    {% if rca.next_checks %}
+    <h3>Next checks for a human</h3>
+    <ul>{% for check in rca.next_checks %}<li>{{ check }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if incident.approval %}
+  <section class="card">
+    <h2>Human decision</h2>
+    <p>
+      <span class="badge {{ 'resolved' if incident.approval.decision == 'approve' else 'rejected' }}">
+        {{ incident.approval.decision }}
+      </span>
+      {% if incident.approval.comment %} - {{ incident.approval.comment }}{% endif %}
+    </p>
+  </section>
+  {% endif %}
+
+  {% if incident.remediation %}
+  <section class="card">
+    <h2>Remediation</h2>
+    <p>
+      <span class="badge {{ 'resolved' if incident.remediation.ok else 'failed' }}">
+        {{ 'executed' if incident.remediation.ok else 'failed' }}
+      </span>
+      <code>{{ incident.remediation.action }}</code> on <code>{{ incident.remediation.deployment }}</code>
+    </p>
+    <p>{{ incident.remediation.summary }}</p>
+  </section>
+  {% endif %}
+
+  {% if incident.verification %}
+  <section class="card">
+    <h2>Verification</h2>
+    <p>
+      <span class="badge {{ 'resolved' if incident.verification.recovered else 'failed' }}">
+        {{ 'recovered' if incident.verification.recovered else 'not recovered' }}
+      </span>
+      {{ incident.verification.summary }}
+    </p>
+    <ul>
+      {% for check in incident.verification.checks %}
+      <li>{{ check }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if incident.postmortem %}
+  <section class="card">
+    <h2>Postmortem draft</h2>
+    <pre>{{ incident.postmortem }}</pre>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Investigation timeline</h2>
+    {% for call in tool_calls %}
+    <details id="call-{{ call.step }}">
+      <summary><strong>call {{ call.step }}</strong> {{ call.tool }} <code>{{ call.args | json_inline }}</code> <span class="muted">{{ call.duration_ms }} ms</span></summary>
+      <pre>{{ call.output }}</pre>
+    </details>
+    {% else %}
+    <p class="muted">{% if incident.status == "investigating" %}Waiting for the first tool call...{% else %}No tool calls.{% endif %}</p>
+    {% endfor %}
+  </section>
+</div>

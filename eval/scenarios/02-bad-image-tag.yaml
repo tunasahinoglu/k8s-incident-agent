@@ -1,0 +1,21 @@
+id: bad-image-tag
+description: Orders deployment updated to nonexistent image tag demo-app:0.2.1.
+inject: faults/bad-image.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: PodContainerWaiting
+  service: orders
+  namespace: demo
+  severity: critical
+  summary: orders container is stuck in ImagePullBackOff
+  description: Container orders in pod orders-5f8d9c77b-xk92m has been waiting with reason ImagePullBackOff for more than 2 minutes.
+expected:
+  root_cause_category: image_pull_failure
+  affected_service: orders
+  must_mention:
+    - ImagePullBackOff
+    - "0.2.1"
+  acceptable_actions:
+    - rollback_deployment
+  change_correlated: true

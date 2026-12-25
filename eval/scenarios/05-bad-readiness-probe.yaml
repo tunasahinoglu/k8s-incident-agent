@@ -1,0 +1,21 @@
+id: bad-readiness-probe
+description: Frontend readiness probe path patched to /nonexistent.
+inject: faults/bad-probe.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: DeploymentReplicasUnavailable
+  service: frontend
+  namespace: demo
+  severity: critical
+  summary: frontend has unavailable replicas
+  description: Deployment frontend has 1 unavailable replica(s) for more than 3 minutes.
+expected:
+  root_cause_category: probe_failure
+  affected_service: frontend
+  must_mention:
+    - readiness
+    - /nonexistent
+  acceptable_actions:
+    - rollback_deployment
+  change_correlated: true

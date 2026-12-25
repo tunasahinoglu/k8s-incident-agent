@@ -1,0 +1,21 @@
+id: pending-unschedulable
+description: Frontend memory request raised to 64Gi, exceeding the single kind node capacity.
+inject: faults/pending-pod.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: PodUnschedulable
+  service: frontend
+  namespace: demo
+  severity: warning
+  summary: frontend pod cannot be scheduled
+  description: Pod frontend-84f5c6d9b-z9k1p has been unschedulable for more than 2 minutes.
+expected:
+  root_cause_category: scheduling_failure
+  affected_service: frontend
+  must_mention:
+    - Insufficient memory
+    - 64Gi
+  acceptable_actions:
+    - rollback_deployment
+  change_correlated: true

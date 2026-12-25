@@ -1,0 +1,31 @@
+{
+  "scenario_id": "bad-config-url",
+  "recorded_at": "2026-12-18T18:00:00Z",
+  "tools": {
+    "list_pods": "frontend-7846674f4c-kv79m  ready=1/1  status=Running  restarts=0  age=45m\nloadgen-5d5848bcdd-jjsvg  ready=1/1  status=Running  restarts=0  age=45m\norders-7c8a9d55b4-m9v2p  ready=1/1  status=Running  restarts=0  age=4m\norders-db-587d67956f-bbh2r  ready=1/1  status=Running  restarts=0  age=45m\npayment-7b9d68b685-n4j5z  ready=1/1  status=Running  restarts=0  age=45m",
+    "describe_pod": {
+      "orders-7c8a9d55b4-m9v2p": "Pod orders-7c8a9d55b4-m9v2p\nStatus: Running  Node: incident-lab-control-plane  Age: 4m\nContainer orders:\n  state: Running  ready=True  restarts=0\n  image = demo-app:0.1.0\n  env.APP_VERSION = 0.1.0\n  env.DB_URL = postgresql://orders:[REDACTED]@orders-db:5432/orders\n  env.FAULT_ERROR_RATE = 0\n  env.FAULT_LATENCY_MS = 0\n  env.PAYMENT_URL = http://payment-svc:8000",
+      "_default": "Pod Running  ready=True  restarts=0"
+    },
+    "get_pod_logs": {
+      "orders-7c8a9d55b4-m9v2p": "2026-12-18 17:56:10,201 INFO orders starting version 0.1.0\n2026-12-18 17:58:01,552 ERROR orders payment call to http://payment-svc:8000 failed: [Errno -2] Name or service not known\n2026-12-18 17:58:02,053 ERROR orders payment call to http://payment-svc:8000 failed: [Errno -2] Name or service not known",
+      "frontend-7846674f4c-kv79m": "2026-12-18 17:58:02,060 ERROR frontend orders call failed: Server error '502 Bad Gateway' for url 'http://orders:8000/orders'",
+      "_default": "2026-12-18 17:15:02,411 INFO starting version 0.1.0"
+    },
+    "get_events": "4m ago  Normal  ScalingReplicaSet  Deployment/orders: Scaled up replica set orders-7c8a9d55b4 to 1\n4m ago  Normal  ScalingReplicaSet  Deployment/orders: Scaled down replica set orders-6469475d6f to 0",
+    "get_deployment": {
+      "orders": "Deployment orders\nReplicas: desired=1 ready=1 available=1 unavailable=0\nRevision: 2  Change cause: orders: move payment endpoint to new service name\nStrategy: RollingUpdate\n  orders.image = demo-app:0.1.0\n  orders.env.PAYMENT_URL = http://payment-svc:8000",
+      "payment": "Deployment payment\nReplicas: desired=1 ready=1 available=1 unavailable=0\nRevision: 1  Change cause: <none>",
+      "_default": "Deployment healthy: desired=1 ready=1 available=1 unavailable=0"
+    },
+    "rollout_history": {
+      "orders": "Revision 2  created 2026-12-18 17:56:00 UTC (4m ago)  replicas=1 ready=1  change-cause: orders: move payment endpoint to new service name\n    changed orders.env.PAYMENT_URL: http://payment:8000 -> http://payment-svc:8000\nRevision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=0 ready=0  change-cause: <none>",
+      "_default": "Revision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>"
+    },
+    "query_prometheus": {
+      "_default": "{service=orders} = 1\n{service=frontend} = 1\n{service=payment} = 0"
+    },
+    "argocd_app_history": "ArgoCD Application demo-app\nSync: OutOfSync (revision a1b2c3d4e5)  Health: Healthy\nRecent deploys (newest first):\n  id=1  deployed_at=2026-12-18T17:15:00Z  revision=a1b2c3d4e5  path=deploy/helm/demo-app",
+    "search_past_incidents": "No similar past incidents recorded yet."
+  }
+}

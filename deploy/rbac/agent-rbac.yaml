@@ -1,0 +1,102 @@
+# Least-privilege RBAC for the incident agent.
+# Investigation uses incident-agent-reader (read-only, no Secrets).
+# Remediation uses incident-agent-executor (narrow write on demo Deployments only, no delete).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: incident-agent-reader
+  namespace: demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: incident-agent-reader
+  namespace: demo
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: incident-agent-reader
+  namespace: demo
+subjects:
+  - kind: ServiceAccount
+    name: incident-agent-reader
+    namespace: demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: incident-agent-reader
+---
+# Read-only access to ArgoCD Application history for change correlation.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: incident-agent-argocd-reader
+  namespace: argocd
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: incident-agent-argocd-reader
+  namespace: argocd
+subjects:
+  - kind: ServiceAccount
+    name: incident-agent-reader
+    namespace: demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: incident-agent-argocd-reader
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: incident-agent-executor
+  namespace: demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: incident-agent-executor
+  namespace: demo
+rules:
+  # Only allowlisted deployment updates: rollback, restart, scale, resource limits.
+  # No delete verb, no Secret access, no pod exec.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: incident-agent-executor
+  namespace: demo
+subjects:
+  - kind: ServiceAccount
+    name: incident-agent-executor
+    namespace: demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: incident-agent-executor

@@ -1,0 +1,29 @@
+{
+  "scenario_id": "oom-after-deploy",
+  "recorded_at": "2026-12-18T18:00:00Z",
+  "tools": {
+    "list_pods": "frontend-7846674f4c-kv79m  ready=1/1  status=Running  restarts=0  age=45m\nloadgen-5d5848bcdd-jjsvg  ready=1/1  status=Running  restarts=0  age=45m\norders-6469475d6f-kbp4p  ready=1/1  status=Running  restarts=0  age=45m\norders-db-587d67956f-bbh2r  ready=1/1  status=Running  restarts=0  age=45m\npayment-6497b98dcd-mslr6  ready=0/1  status=CrashLoopBackOff  restarts=5 last_exit=OOMKilled  age=5m\npayment-7b9d68b685-n4j5z  ready=1/1  status=Running  restarts=0  age=45m",
+    "describe_pod": {
+      "payment-6497b98dcd-mslr6": "Pod payment-6497b98dcd-mslr6\nStatus: CrashLoopBackOff  Node: incident-lab-control-plane  Age: 5m\nCondition Ready=False: ContainersNotReady containers with unready status: [payment]\nContainer payment:\n  state: CrashLoopBackOff (back-off 1m20s restarting failed container=payment), last exit OOMKilled (code 137)  ready=False  restarts=5\n  image = demo-app:0.1.0\n  env.APP_VERSION = 0.2.0\n  env.FAULT_ERROR_RATE = 0\n  env.FAULT_LATENCY_MS = 0\n  env.MEMORY_BALLAST_MB = 200\n  env_from.payment-secrets = all keys\n  requests.cpu = 50m\n  requests.memory = 64Mi\n  limits.cpu = 500m\n  limits.memory = 128Mi\n  readiness_probe = GET /readyz :http\n  liveness_probe = GET /healthz :http",
+      "_default": "Pod payment-7b9d68b685-n4j5z\nStatus: Running  Node: incident-lab-control-plane  Age: 45m\nContainer payment:\n  state: Running  ready=True  restarts=0\n  image = demo-app:0.1.0\n  env.APP_VERSION = 0.1.0\n  env.MEMORY_BALLAST_MB = 0\n  limits.memory = 128Mi"
+    },
+    "get_pod_logs": {
+      "payment-6497b98dcd-mslr6": "2026-12-18 17:58:11,102 INFO payment allocating 200 MB warm-up cache",
+      "_default": "2026-12-18 17:15:02,411 INFO payment starting version 0.1.0"
+    },
+    "get_events": "30s ago  Warning  BackOff  Pod/payment-6497b98dcd-mslr6: Back-off restarting failed container payment in pod payment-6497b98dcd-mslr6 (x5)\n1m ago  Normal  Started  Pod/payment-6497b98dcd-mslr6: Started container payment (x5)\n5m ago  Normal  ScalingReplicaSet  Deployment/payment: Scaled up replica set payment-6497b98dcd to 1",
+    "get_deployment": {
+      "payment": "Deployment payment\nReplicas: desired=1 ready=1 available=1 unavailable=1\nRevision: 2  Change cause: payment 0.2.0: warm cache on startup\nStrategy: RollingUpdate\nCondition Available=True: Deployment has minimum availability.\nCondition Progressing=True: ReplicaSet \"payment-6497b98dcd\" is progressing.\n  payment.image = demo-app:0.1.0\n  payment.env.APP_VERSION = 0.2.0\n  payment.env.MEMORY_BALLAST_MB = 200\n  payment.limits.memory = 128Mi",
+      "_default": "Deployment healthy: desired=1 ready=1 available=1 unavailable=0"
+    },
+    "rollout_history": {
+      "payment": "Revision 2  created 2026-12-18 17:55:00 UTC (5m ago)  replicas=1 ready=0  change-cause: payment 0.2.0: warm cache on startup\n    changed payment.env.APP_VERSION: 0.1.0 -> 0.2.0\n    changed payment.env.MEMORY_BALLAST_MB: 0 -> 200\nRevision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>",
+      "_default": "Revision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>"
+    },
+    "query_prometheus": {
+      "_default": "{namespace=demo, pod=payment-6497b98dcd-mslr6, container=payment} = 5"
+    },
+    "argocd_app_history": "ArgoCD Application demo-app\nSync: OutOfSync (revision a1b2c3d4e5)  Health: Progressing\nRecent deploys (newest first):\n  id=1  deployed_at=2026-12-18T17:15:00Z  revision=a1b2c3d4e5  path=deploy/helm/demo-app",
+    "search_past_incidents": "No similar past incidents recorded yet."
+  }
+}

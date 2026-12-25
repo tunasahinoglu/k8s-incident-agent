@@ -1,0 +1,101 @@
+# Values for prometheus-community/kube-prometheus-stack, trimmed for local development.
+# Only what the lab needs: Prometheus, Alertmanager, the operator,
+# kube-state-metrics (pod/deployment state) and kubelet/cAdvisor (CPU, memory).
+fullnameOverride: kps
+
+# The chart ships ~150 generic rules. We use our own, smaller rule set in
+# deploy/monitoring/rules so every alert maps to a lab scenario.
+defaultRules:
+  create: false
+
+grafana:
+  enabled: true
+  # Skip the ~25 built-in cluster dashboards; we load our own agent dashboard via sidecar.
+  defaultDashboardsEnabled: false
+  # Throwaway local password for the kind lab only.
+  adminPassword: admin-lab-only
+  resources:
+    requests: { cpu: 25m, memory: 128Mi }
+    # Grafana 13 spikes above 256Mi during startup plugin initialization.
+    limits: { memory: 512Mi }
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+
+nodeExporter:
+  enabled: false
+kubeApiServer:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false
+
+kube-state-metrics:
+  # Exposes the pod's `app` label as `label_app`, so alerts about
+  # unschedulable pods can name the service.
+  metricLabelsAllowlist:
+    - pods=[app]
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 192Mi }
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 12h
+    # Pick up ServiceMonitors and PrometheusRules from any namespace and
+    # without special labels (the demo chart and the rules app create them).
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    # Scrape the agent while it runs on the host (`make api`).
+    # In-cluster deployments are scraped via the Helm chart's ServiceMonitor.
+    additionalScrapeConfigs:
+      - job_name: incident-agent-host
+        scrape_interval: 15s
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["host.docker.internal:8000"]
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 1Gi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: incident-agent
+      # One notification group per (alert, service), which matches the
+      # agent's deduplication key.
+      group_by: [alertname, service]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+    receivers:
+      # The chart's default route sends the always-firing Watchdog alert to
+      # "null". Overriding `receivers` removes it, so it must be declared here
+      # or Alertmanager rejects the whole config.
+      - name: "null"
+      - name: incident-agent
+        webhook_configs:
+          # The agent runs on the host during development (Phase 2).
+          # host.docker.internal resolves to the host from inside kind on Docker Desktop.
+          - url: http://host.docker.internal:8000/webhook/alertmanager
+            send_resolved: true

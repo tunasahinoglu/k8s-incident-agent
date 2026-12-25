@@ -1,0 +1,48 @@
+[project]
+name = "k8s-incident-agent"
+version = "0.2.0"
+description = "AI agent that investigates Kubernetes incidents and proposes fixes for human approval."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.12",
+    "httpx>=0.27",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "kubernetes>=31.0",
+    "langchain-openai>=0.3",
+    "langchain-core>=0.3",
+    "langgraph>=0.3",
+    "langgraph-checkpoint-postgres>=2.0",
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+    "prometheus-client>=0.21",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.uv]
+# This is an application, not a library, so there is nothing to build or install.
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+
+# The kubernetes client types every field as Optional, even ones the API always sets.
+# Guarding each access would bury the code in `if x is not None`, so these checks are off here.
+[[tool.mypy.overrides]]
+module = ["agent.tools.k8s", "agent.tools.argocd", "agent.k8s_auth", "agent.executor", "agent.verifier"]
+disable_error_code = ["union-attr", "arg-type", "return-value", "operator", "assignment"]

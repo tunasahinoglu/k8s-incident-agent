@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Incidents{% endblock %}
+{% block content %}
+<h1>Incidents</h1>
+{# Re-fetches this page every 5 seconds and swaps only the table. #}
+<table id="incident-table" hx-get="/incidents" hx-trigger="every 5s" hx-select="#incident-table" hx-swap="outerHTML">
+  <thead>
+    <tr>
+      <th>#</th><th>Status</th><th>Alert</th><th>Service</th><th>Started</th>
+      <th>Time to RCA</th><th>Tokens</th><th>Cost</th><th>Model</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for incident in incidents %}
+    <tr>
+      <td><a href="/incidents/{{ incident.id }}">{{ incident.id }}</a></td>
+      <td><span class="badge {{ incident.status }}">{{ incident.status }}</span></td>
+      <td>{{ incident.alertname }}</td>
+      <td>{{ incident.service }}</td>
+      <td>{{ incident.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+      <td>{{ incident.rca_seconds | seconds }}</td>
+      <td>{{ incident.prompt_tokens + incident.completion_tokens }}</td>
+      <td>${{ "%.4f" | format(incident.cost_usd) }}</td>
+      <td>{{ incident.model }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" class="muted">No incidents yet. Inject a fault with <code>make fault SCENARIO=oom</code>.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

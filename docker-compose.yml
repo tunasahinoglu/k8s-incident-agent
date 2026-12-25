@@ -1,0 +1,23 @@
+# Postgres for the agent: incidents, tool calls and (from Phase 3) runbook vectors.
+# It runs on the host so the agent can run on the host during development.
+# The pgvector image is used now so the database does not change in Phase 3.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: incident-agent-db
+    environment:
+      POSTGRES_USER: agent
+      # Throwaway local password, not a real credential.
+      POSTGRES_PASSWORD: agent-dev-password
+      POSTGRES_DB: incidents
+    ports:
+      - "5432:5432"
+    volumes:
+      - incident-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d incidents"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  incident-db-data:

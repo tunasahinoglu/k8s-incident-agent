@@ -1,0 +1,21 @@
+id: dependency-down
+description: Payment deployment scaled to 0 replicas, causing orders and frontend 5xx errors.
+inject: faults/dependency-down.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: HighErrorRate
+  service: orders
+  namespace: demo
+  severity: critical
+  summary: orders returns too many 5xx responses
+  description: 100% of requests to orders failed with 5xx over the last 2 minutes.
+expected:
+  root_cause_category: dependency_unavailable
+  affected_service: payment
+  must_mention:
+    - payment
+    - "0"
+  acceptable_actions:
+    - scale_deployment
+  change_correlated: false

@@ -1,0 +1,21 @@
+id: bad-config-url
+description: Orders PAYMENT_URL env var changed to nonexistent host payment-svc.
+inject: faults/bad-config.sh
+reset: faults/reset.sh
+requires_git_push: false
+alert:
+  name: HighErrorRate
+  service: orders
+  namespace: demo
+  severity: critical
+  summary: orders returns too many 5xx responses
+  description: 100% of requests to orders failed with 5xx over the last 2 minutes.
+expected:
+  root_cause_category: misconfiguration
+  affected_service: orders
+  must_mention:
+    - PAYMENT_URL
+    - payment-svc
+  acceptable_actions:
+    - rollback_deployment
+  change_correlated: true

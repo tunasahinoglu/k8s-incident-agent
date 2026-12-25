@@ -1,0 +1,32 @@
+# Values for the argo/argo-cd Helm chart, trimmed for local development.
+# Dex (SSO) and notifications are not needed in a local lab.
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+configs:
+  params:
+    # TLS is pointless behind a local port-forward.
+    server.insecure: true
+  cm:
+    # Poll Git every minute instead of every 3 minutes, so "bad deploy"
+    # commits show up quickly during demos and evals.
+    timeout.reconciliation: 60s
+    timeout.reconciliation.jitter: 10s
+
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+repoServer:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+server:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }

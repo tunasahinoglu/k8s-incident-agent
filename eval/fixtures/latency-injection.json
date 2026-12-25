@@ -1,0 +1,29 @@
+{
+  "scenario_id": "latency-injection",
+  "recorded_at": "2026-12-18T18:00:00Z",
+  "tools": {
+    "list_pods": "frontend-7846674f4c-kv79m  ready=1/1  status=Running  restarts=0  age=45m\nloadgen-5d5848bcdd-jjsvg  ready=1/1  status=Running  restarts=0  age=45m\norders-6469475d6f-kbp4p  ready=1/1  status=Running  restarts=0  age=45m\norders-db-587d67956f-bbh2r  ready=1/1  status=Running  restarts=0  age=45m\npayment-6d4f8c9b2-t7x1k  ready=1/1  status=Running  restarts=0  age=4m",
+    "describe_pod": {
+      "payment-6d4f8c9b2-t7x1k": "Pod payment-6d4f8c9b2-t7x1k\nStatus: Running  Node: incident-lab-control-plane  Age: 4m\nContainer payment:\n  state: Running  ready=True  restarts=0\n  image = demo-app:0.1.0\n  env.APP_VERSION = 0.2.3\n  env.FAULT_ERROR_RATE = 0\n  env.FAULT_LATENCY_MS = 800\n  env.MEMORY_BALLAST_MB = 0\n  limits.cpu = 500m\n  limits.memory = 128Mi",
+      "_default": "Pod Running  ready=True  restarts=0"
+    },
+    "get_pod_logs": {
+      "payment-6d4f8c9b2-t7x1k": "2026-12-18 17:56:04,500 INFO payment starting version 0.2.3",
+      "_default": "2026-12-18 17:15:02,411 INFO starting version 0.1.0"
+    },
+    "get_events": "4m ago  Normal  ScalingReplicaSet  Deployment/payment: Scaled up replica set payment-6d4f8c9b2 to 1\n4m ago  Normal  ScalingReplicaSet  Deployment/payment: Scaled down replica set payment-7b9d68b685 to 0",
+    "get_deployment": {
+      "payment": "Deployment payment\nReplicas: desired=1 ready=1 available=1 unavailable=0\nRevision: 2  Change cause: payment 0.2.3: enable synchronous fraud check\nStrategy: RollingUpdate\n  payment.image = demo-app:0.1.0\n  payment.env.APP_VERSION = 0.2.3\n  payment.env.FAULT_LATENCY_MS = 800",
+      "_default": "Deployment healthy: desired=1 ready=1 available=1 unavailable=0"
+    },
+    "rollout_history": {
+      "payment": "Revision 2  created 2026-12-18 17:56:00 UTC (4m ago)  replicas=1 ready=1  change-cause: payment 0.2.3: enable synchronous fraud check\n    changed payment.env.APP_VERSION: 0.1.0 -> 0.2.3\n    changed payment.env.FAULT_LATENCY_MS: 0 -> 800\nRevision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=0 ready=0  change-cause: <none>",
+      "_default": "Revision 1  created 2026-12-18 17:15:00 UTC (45m ago)  replicas=1 ready=1  change-cause: <none>"
+    },
+    "query_prometheus": {
+      "_default": "{service=payment} = 0.812\n{service=orders} = 0.824\n{service=frontend} = 0.831"
+    },
+    "argocd_app_history": "ArgoCD Application demo-app\nSync: OutOfSync (revision a1b2c3d4e5)  Health: Healthy\nRecent deploys (newest first):\n  id=1  deployed_at=2026-12-18T17:15:00Z  revision=a1b2c3d4e5  path=deploy/helm/demo-app",
+    "search_past_incidents": "No similar past incidents recorded yet."
+  }
+}
